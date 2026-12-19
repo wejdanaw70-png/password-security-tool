@@ -1,2 +1,13 @@
-# password-security-tool
-A Python CLI tool to evaluate password strength and generate cryptographically secure passwords.
+# Password Security Tool 🔐
+
+أداة بسيطة بلغة Python تعمل عبر سطر الأوامر (CLI) لفحص قوة كلمات المرور وتوليد كلمات مرور عشوائية آمنة باستخدام مكتبة `secrets`.
+
+## المميزات
+- تقييم قوة كلمة المرور بناءً على الطول وتنوع الأحرف والأرقام والرموز.
+- تقديم توصيات فورية لتحسين كلمة المرور.
+- توليد كلمات مرور آمنة عشوائياً بأي طول مطلوب (8 أحرف فأكثر).
+
+## طريقة التشغيل
+```bash
+python main.py
+
