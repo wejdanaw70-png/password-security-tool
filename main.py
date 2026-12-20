@@ -1,73 +1,91 @@
-import re
+import math
 import secrets
 import string
 
 
 def check_password_strength(password: str) -> tuple[str, list[str]]:
+    feedback: list[str] = []
     score = 0
-    feedback = []
 
     if len(password) >= 12:
         score += 2
     elif len(password) >= 8:
         score += 1
-        feedback.append("يفضل أن تكون كلمة المرور 12 حرفاً على الأقل.")
     else:
-        feedback.append("كلمة المرور قصيرة جداً (أقل من 8 أحرف).")
+        feedback.append("Use at least 8 characters (12+ recommended).")
 
-    if re.search(r"[A-Z]", password):
-        score += 1
-    else:
-        feedback.append("أضيفي حرفاً كبيراً (A-Z).")
+    has_lower = any(c.islower() for c in password)
+    has_upper = any(c.isupper() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_symbol = any(c in string.punctuation for c in password)
 
-    if re.search(r"[a-z]", password):
-        score += 1
-    else:
-        feedback.append("أضيفي حرفاً صغيراً (a-z).")
+    score += sum([has_lower, has_upper, has_digit, has_symbol])
 
-    if re.search(r"[0-9]", password):
-        score += 1
-    else:
-        feedback.append("أضيفي رقماً (0-9).")
+    if not has_lower:
+        feedback.append("Add lowercase letters.")
+    if not has_upper:
+        feedback.append("Add uppercase letters.")
+    if not has_digit:
+        feedback.append("Add digits.")
+    if not has_symbol:
+        feedback.append("Add special symbols.")
 
-    if re.search(r"[!@#$%^&*(),.?\":{}|<>_\-+=/\\]", password):
-        score += 1
-    else:
-        feedback.append("أضيفي رمزاً خاصاً (مثل !@#$%).")
+    charset_size = (
+        (26 if has_lower else 0)
+        + (26 if has_upper else 0)
+        + (10 if has_digit else 0)
+        + (len(string.punctuation) if has_symbol else 0)
+    )
+    entropy = len(password) * math.log2(charset_size) if charset_size > 0 else 0.0
 
-    if score >= 6:
-        return "قوية جداً (Very Strong)", feedback
+    if score >= 6 and entropy >= 60:
+        rating = "Strong"
     elif score >= 4:
-        return "متوسطة (Moderate)", feedback
+        rating = "Medium"
     else:
-        return "ضعيفة (Weak)", feedback
+        rating = "Weak"
+
+    feedback.append(f"Estimated entropy: {entropy:.1f} bits.")
+    return rating, feedback
 
 
-def generate_secure_password(length: int = 16) -> str:
-    alphabet = string.ascii_letters + string.digits + "!@#$%^&*()-_=+"
-    return "".join(secrets.choice(alphabet) for _ in range(length))
+def generate_password(length: int = 16) -> str:
+    if length < 8:
+        length = 8
+
+    alphabet = string.ascii_letters + string.digits + string.punctuation
+    while True:
+        password = "".join(secrets.choice(alphabet) for _ in range(length))
+        if (
+            any(c.islower() for c in password)
+            and any(c.isupper() for c in password)
+            and any(c.isdigit() for c in password)
+            and any(c in string.punctuation for c in password)
+        ):
+            return password
 
 
-def main():
+def main() -> None:
     print("=== Password Security Tool ===")
-    print("1) فحص قوة كلمة مرور")
-    print("2) توليد كلمة مرور آمنة")
-    choice = input("اختاري رقم العملية (1 أو 2): ").strip()
+    print("1) Check password strength")
+    print("2) Generate strong password")
+    choice = input("Choose an option (1 or 2): ").strip()
 
     if choice == "1":
-        pwd = input("أدخلي كلمة المرور للفحص: ")
-        rating, tips = check_password_strength(pwd)
-        print(f"\nالنتيجة: {rating}")
-        if tips:
-            print("توصيات للتحسين:")
-            for tip in tips:
-                print(f"- {tip}")
+        password = input("Enter password to evaluate: ")
+        rating, tips = check_password_strength(password)
+        print(f"\nStrength: {rating}")
+        for tip in tips:
+            print(f"- {tip}")
     elif choice == "2":
-        raw_len = input("طول كلمة المرور المطلوب (افتراضي 16): ").strip()
-        length = int(raw_len) if raw_len.isdigit() and int(raw_len) >= 8 else 16
-        print(f"\nكلمة المرور المقترحة:\n{generate_secure_password(length)}")
+        raw_len = input("Password length (default 16): ").strip()
+        try:
+            length = int(raw_len) if raw_len else 16
+        except ValueError:
+            length = 16
+        print(f"\nGenerated password: {generate_password(length)}")
     else:
-        print("خيار غير صحيح.")
+        print("Invalid choice.")
 
 
 if __name__ == "__main__":
